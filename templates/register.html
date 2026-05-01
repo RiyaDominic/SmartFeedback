@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card p-4">
+            <h3 class="text-center mb-4">Create an Account</h3>
+            <div id="errorAlert" class="alert alert-danger d-none"></div>
+            <div id="successAlert" class="alert alert-success d-none">Registration successful! Redirecting to login...</div>
+            <form id="registerForm">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="name" class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="name" required>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email address</label>
+                    <input type="email" class="form-control" id="email" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" required>
+                </div>
+                <button type="submit" id="registerBtn" class="btn btn-primary w-100">Register</button>
+            </form>
+            <p class="mt-3 text-center">Already have an account? <a href="{% url 'login' %}">Login</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const btn = document.getElementById('registerBtn');
+        const errBox = document.getElementById('errorAlert');
+        const successBox = document.getElementById('successAlert');
+        
+        btn.disabled = true;
+        btn.innerHTML = 'Registering...';
+        errBox.classList.add('d-none');
+        
+        try {
+            const response = await fetch('/api/users/register/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ name: name, email: email, password: password })
+            });
+            
+            const data = await response.json();
+            
+            if(response.ok) {
+                successBox.classList.remove('d-none');
+                setTimeout(() => {
+                    window.location.href = "{% url 'login' %}";
+                }, 1500);
+            } else {
+                errBox.innerText = data.error || 'Error during registration';
+                errBox.classList.remove('d-none');
+                btn.disabled = false;
+                btn.innerText = 'Register';
+            }
+        } catch (err) {
+            console.error(err);
+            errBox.innerText = 'Server error.';
+            errBox.classList.remove('d-none');
+            btn.disabled = false;
+            btn.innerText = 'Register';
+        }
+    });
+</script>
+{% endblock %}

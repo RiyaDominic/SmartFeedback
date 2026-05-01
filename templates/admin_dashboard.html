@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2>Admin Dashboard</h2>
+        <hr>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-6 mb-4">
+        <div class="card p-3 h-100">
+            <h5 class="text-center">Sentiment Summary (Overall)</h5>
+            <canvas id="pieChart" style="max-height: 300px;"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card p-3 h-100">
+            <h5 class="text-center">Monthly Sentiment Trend</h5>
+            <canvas id="barChart" style="max-height: 300px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card p-4">
+            <h4>All Feedback</h4>
+            <div class="table-responsive mt-3">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>User (Email)</th>
+                            <th>Message</th>
+                            <th>Sentiment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allFeedbackTable">
+                        <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    async function loadDashboardData() {
+        try {
+            // Load Charts Data
+            const sumRes = await fetch('/api/summary/', { credentials: 'same-origin' });
+            const sumData = await sumRes.json();
+            
+            renderPieChart(sumData.overall);
+            renderBarChart(sumData.monthly);
+            
+            // Load Table Data
+            loadTable();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function loadTable() {
+        try {
+            const res = await fetch('/api/feedback/', { credentials: 'same-origin' });
+            const data = await res.json();
+            const tbody = document.getElementById('allFeedbackTable');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No feedback records found.</td></tr>';
+                return;
+            }
+            
+            data.forEach(item => {
+                let badgeClass = 'bg-secondary';
+                if(item.sentiment === 'Positive') badgeClass = 'bg-success';
+                else if(item.sentiment === 'Negative') badgeClass = 'bg-danger';
+                
+                const date = new Date(item.timestamp).toLocaleString();
+                const userName = item.user_name ? `${item.user_name} (${item.user_email})` : 'Guest / Anonymous';
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td style="white-space: nowrap;">${date}</td>
+                        <td>${userName}</td>
+                        <td>${item.message}</td>
+                        <td><span class="badge ${badgeClass}">${item.sentiment}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deleteFeedback(${item.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function deleteFeedback(id) {
+        if(!confirm('Are you sure you want to delete this feedback?')) return;
+        
+        try {
+            const res = await fetch(`/api/feedback/${id}/`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRFToken': csrftoken
+                },
+                credentials: 'same-origin'
+            });
+            if(res.ok) {
+                loadTable();
+                // Optionally reload charts entirely
+                location.reload();
+            } else {
+                alert('Failed to delete.');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function renderPieChart(data) {
+        const ctx = document.getElementById('pieChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['Positive', 'Negative', 'Neutral'],
+                datasets: [{
+                    data: [data.Positive || 0, data.Negative || 0, data.Neutral || 0],
+                    backgroundColor: ['#198754', '#dc3545', '#6c757d']
+                }]
+            },
+            options: { responsive: true, aspectRatio: 1 }
+        });
+    }
+
+    function renderBarChart(monthlyData) {
+        const ctx = document.getElementById('barChart').getContext('2d');
+        
+        const labels = monthlyData.map(d => d.month);
+        const posData = monthlyData.map(d => d.Positive || 0);
+        const negData = monthlyData.map(d => d.Negative || 0);
+        const neuData = monthlyData.map(d => d.Neutral || 0);
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Positive', data: posData, backgroundColor: '#198754' },
+                    { label: 'Negative', data: negData, backgroundColor: '#dc3545' },
+                    { label: 'Neutral', data: neuData, backgroundColor: '#6c757d' }
+                ]
+            },
+            options: {
+                responsive: true,
+                aspectRatio: 2,
+                scales: {
+                    x: { stacked: false },
+                    y: { stacked: false, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    window.onload = loadDashboardData;
+</script>
+{% endblock %}

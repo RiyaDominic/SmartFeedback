@@ -1,0 +1,12 @@
+/* Custom Styles for Smart Feedback System */
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.table th {
+    font-weight: 600;
+}
+
+canvas {
+    min-height: 250px;
+}

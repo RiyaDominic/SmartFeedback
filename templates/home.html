@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row align-items-center">
+    <div class="col-md-6 mb-4">
+        <h1 class="display-4 fw-bold text-primary">We Value Your Opinion</h1>
+        <p class="lead text-muted">Use our smart AI-powered system to analyze the sentiment of your feedback instantly. Help us improve our services.</p>
+        {% if not user.is_authenticated %}
+        <p>Guest users can submit anonymously. <a href="{% url 'register' %}">Register</a> to track your feedback history.</p>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h3 class="mb-4">Submit Feedback</h3>
+            <form id="feedbackForm">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="message" class="form-label">Your Message:</label>
+                    <textarea class="form-control" id="message" rows="5" required placeholder="Type your feedback here..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" id="submitBtn">Submit & Analyze</button>
+            </form>
+            
+            <div id="resultBox" class="mt-4 d-none p-3 rounded" style="background-color: #f8f9fa; border: 1px solid #dee2e6;">
+                <h5>Sentiment Result:</h5>
+                <p class="mb-1 fw-bold" style="font-size: 1.25rem;" id="sentimentText"></p>
+                <small class="text-muted">Analyzed instantly by AI</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const message = document.getElementById('message').value;
+        const btn = document.getElementById('submitBtn');
+        const resultBox = document.getElementById('resultBox');
+        const sentimentText = document.getElementById('sentimentText');
+        
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Analyzing...';
+        
+        try {
+            const response = await fetch('/api/feedback/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ message: message })
+            });
+            
+            if(response.ok) {
+                const data = await response.json();
+                resultBox.classList.remove('d-none');
+                sentimentText.innerText = data.sentiment;
+                
+                // Colorize
+                sentimentText.className = 'mb-1 fs-4 text-center py-2 rounded ';
+                if(data.sentiment === 'Positive') sentimentText.classList.add('bg-success', 'text-white');
+                else if(data.sentiment === 'Negative') sentimentText.classList.add('bg-danger', 'text-white');
+                else sentimentText.classList.add('bg-secondary', 'text-white');
+                
+                document.getElementById('feedbackForm').reset();
+            } else {
+                alert('Error submitting feedback');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Something went wrong. Make sure the server is running.');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Submit & Analyze';
+        }
+    });
+</script>
+{% endblock %}
