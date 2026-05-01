@@ -90,15 +90,3 @@ Visit http://127.0.0.1:8000/ to utilize your platform.
 
 ---
 
-## 📸 Example Screenshots Description
-
-1. **Home Submission Screen**: Shows an inviting form with a "Submit & Analyze" CTA. A badge reveals real-time evaluated sentiment after the fetch cycle closes (Green for Positive).
-2. **User Dashboard**: Neatly laid out tabular format populated displaying date, content, and the TextBlob classified trait. Built entirely using asynchronous Fetch JS.
-3. **Admin Dashboard (Analytics)**: Presents robust visual graphs utilizing the specific endpoints we curated `GET /api/summary`. It displays dynamic data scaling automatically mapping monthly data distributions.
-
----
-
-### Security Note
-- Implements comprehensive CSRF protection headers mapped explicitly to JS payload executions natively mitigating cross site manipulations.
-- Secure, encrypted hashed passwords via built in Auth systems.
-- Granular Role access control utilizing the @permission_classes and explicitly managed View checks validating Admin permissions.
